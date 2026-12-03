@@ -168,6 +168,25 @@ p { margin: 0 0 1em; }
 }
 .nav .nav-cta:hover { background: rgba(212, 175, 102, 0.1); color: var(--gold-hi); }
 
+/* Sesión abierta (comité o administración) */
+.sesion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.sesion:hover { color: var(--ink); border-color: rgba(212, 175, 102, 0.5); }
+.sesion-rol { color: var(--gold); }
+.sesion-rol::after { content: "·"; margin-left: 8px; color: var(--ink-3); }
+
 /* ── Botones ──────────────────────────────────────────────────────────── */
 
 .btn {
@@ -671,6 +690,7 @@ p { margin: 0 0 1em; }
   transition: color 0.2s;
 }
 .award-toggle:hover:not([disabled]) { color: var(--gold-hi); }
+.award-reserva { padding: 4px 0; font-size: 13px; color: var(--ink-3); }
 .award-toggle .chev {
   width: 7px;
   height: 7px;
@@ -1057,23 +1077,38 @@ select optgroup { background: #1a1713; color: var(--ink); }
 }
 .suggestion .link-btn { font-family: var(--sans); }
 
-.extra {
+/* Candidaturas de una categoría nueva */
+.candidatos {
+  min-width: 0;
   margin: -4px 0 24px;
+  padding: 18px 0 14px;
+  border: 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
-.extra summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 0;
-  list-style: none;
-  font-size: 14.5px;
+.candidatos legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 16px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--ink-2);
-  cursor: pointer;
 }
-.extra summary::-webkit-details-marker { display: none; }
-.extra summary::before {
+.candidatos-lista { clear: both; list-style: none; margin: 0; padding: 0; }
+.candidato-fila + .candidato-fila { margin-top: 6px; padding-top: 18px; border-top: 1px dashed var(--line); }
+.candidato-fila .field { margin-bottom: 14px; }
+.candidato-fila .field > label { color: var(--ink-3); }
+.candidatos-mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+  text-decoration: none;
+}
+.candidatos-mas::before {
   content: "+";
   display: inline-grid;
   place-items: center;
@@ -1084,11 +1119,7 @@ select optgroup { background: #1a1713; color: var(--ink); }
   font-family: var(--mono);
   font-size: 13px;
   color: var(--gold);
-  transition: transform 0.3s var(--ease);
 }
-.extra[open] summary::before { transform: rotate(45deg); }
-.extra summary:hover { color: var(--ink); }
-.extra-body { padding: 4px 0 0; }
 
 .hp {
   position: absolute;
@@ -1246,6 +1277,7 @@ select optgroup { background: #1a1713; color: var(--ink); }
 
 @media (max-width: 720px) {
   .nav a:not(.nav-cta) { display: none; }
+  .sesion-rol { display: none; }
   .section-head { grid-template-columns: 1fr; }
   .section-head .section-num { grid-row: 1; }
   .section-intro { grid-column: 1; }

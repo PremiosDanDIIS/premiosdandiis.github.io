@@ -11,11 +11,13 @@
  * o del elemento secundado (apoyo).
  *
  * Las categorías clásicas y las sugerencias no están en la web: el servidor solo las
- * envía, junto con las propuestas, a quien presenta la clave del comité.
+ * envía a quien presenta una clave válida. Las propuestas, solo con la clave de
+ * administración; con la del comité se pueden presentar, pero no consultar.
  */
 import { CONFIG } from './config.js';
 
 export const LIMITES = { categoria: 120, candidato: 80, texto: 400, autor: 60 };
+export const MAX_CANDIDATOS = 5;
 export const modo = CONFIG.ENDPOINT ? 'remoto' : 'local';
 
 const CLAVE_LS = 'dandiis.clave';
@@ -42,12 +44,21 @@ export function guardarClave(valor) {
 
 /* ── API pública ──────────────────────────────────────────────────────── */
 
-/** Devuelve { items, clasicas, sugerencias }. Sin clave válida, lanza ErrorApi('clave'). */
+/**
+ * Devuelve { rol, items, total, clasicas, sugerencias }, con rol 'admin' o 'comite'.
+ * items solo llega con la clave de administración. Sin clave válida, lanza ErrorApi('clave').
+ */
 export async function listar() {
-  if (modo === 'local') return { items: await local.listar(), clasicas: [], sugerencias: [] };
+  if (modo === 'local') {
+    const items = await local.listar();
+    return { rol: 'admin', items, total: items.length, clasicas: [], sugerencias: [] };
+  }
   const r = await peticion({ accion: 'listar' });
+  const rol = r.rol === 'admin' ? 'admin' : 'comite';
   return {
-    items: Array.isArray(r.items) ? r.items : [],
+    rol,
+    items: rol === 'admin' && Array.isArray(r.items) ? r.items : [],
+    total: Number.isFinite(r.total) ? r.total : 0,
     clasicas: Array.isArray(r.clasicas) ? r.clasicas.filter(esClasicaValida) : [],
     sugerencias: Array.isArray(r.sugerencias) ? r.sugerencias.filter((s) => typeof s === 'string' && s) : [],
   };
@@ -119,10 +130,11 @@ const local = {
       if (titulo.length < 3) throw new ErrorApi('datos');
       const id = nuevoId('k');
       nuevos.push({ id, fecha: ahora, tipo: 'categoria', ref: '', titulo, texto: limpiar(d.texto, LIMITES.texto), autor: limpiar(d.autor, LIMITES.autor) });
-      const cand = d.candidato || {};
-      const candTitulo = limpiar(cand.titulo, LIMITES.candidato);
-      if (candTitulo.length >= 2) {
-        nuevos.push({ id: nuevoId('n'), fecha: ahora, tipo: 'candidato', ref: id, titulo: candTitulo, texto: limpiar(cand.texto, LIMITES.texto), autor: limpiar(d.autor, LIMITES.autor) });
+      for (const cand of (d.candidatos || []).slice(0, MAX_CANDIDATOS)) {
+        const candTitulo = limpiar(cand.titulo, LIMITES.candidato);
+        if (candTitulo.length >= 2) {
+          nuevos.push({ id: nuevoId('n'), fecha: ahora, tipo: 'candidato', ref: id, titulo: candTitulo, texto: limpiar(cand.texto, LIMITES.texto), autor: limpiar(d.autor, LIMITES.autor) });
+        }
       }
     } else if (d.tipo === 'candidato') {
       if (!categorias.has(d.ref)) throw new ErrorApi('ref');
@@ -130,9 +142,6 @@ const local = {
       const texto = limpiar(d.texto, LIMITES.texto);
       if (titulo.length < 2 || texto.length < 3) throw new ErrorApi('datos');
       nuevos.push({ id: nuevoId('n'), fecha: ahora, tipo: 'candidato', ref: d.ref, titulo, texto, autor: limpiar(d.autor, LIMITES.autor) });
-    } else if (d.tipo === 'apoyo') {
-      if (!items.some((i) => i.id === d.ref && i.tipo !== 'apoyo')) throw new ErrorApi('ref');
-      nuevos.push({ id: nuevoId('a'), fecha: ahora, tipo: 'apoyo', ref: d.ref, titulo: '', texto: '', autor: '' });
     } else {
       throw new ErrorApi('datos');
     }

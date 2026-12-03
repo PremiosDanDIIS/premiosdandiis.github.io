@@ -37,9 +37,12 @@
     <nav class="nav" aria-label="Secciones">
       <a href="#premios">Los premios</a>
       <a href="#categorias">Categorías</a>
-      <a href="#propuestas">Propuestas</a>
+      <a href="#propuestas" data-solo-admin hidden>Propuestas</a>
       <a href="#bases">Bases</a>
       <a class="nav-cta" href="#proponer" data-pestana="categoria">Proponer</a>
+      <button type="button" class="sesion" id="sesion" hidden title="Cerrar el acceso en este navegador">
+        <span class="sesion-rol"></span><span>Salir</span>
+      </button>
     </nav>
   </header>
 
@@ -83,7 +86,7 @@
         <div class="prose reveal">
           <p class="dropcap">Desde hace cinco ediciones, la cena de Navidad del DIIS incluye una entrega de premios inspirada, con la debida distancia, en la que cierta empresa papelera de Scranton (Pensilvania) celebraba cada año. Con mejor criterio gastronómico que el original, la gala se celebra en la <a class="sponsor-link" href="https://www.instagram.com/pizzeriadafra/" target="_blank" rel="noopener noreferrer">Pizzeria da Fra</a>, cuyo propietario, Francesco, ejerce además de patrocinador.</p>
           <p>Como en las grandes galas, las categorías no las impone la organización: las propone el comité, del que forma parte, a estos efectos, toda persona que asista a la cena. Cualquiera de sus miembros —y, por tradición, algún infiltrado— puede proponer nuevas categorías, nominar candidatos a las existentes y justificar brevemente su elección. Cinco ediciones después, se trata del único procedimiento de evaluación del departamento cuyos resultados nadie ha recurrido.</p>
-          <p>La organización se limita a recopilar las propuestas, ordenarlas y asumir las consecuencias.</p>
+          <p>La organización se limita a recopilar las propuestas, custodiarlas hasta la gala y asumir las consecuencias.</p>
         </div>
 
         <aside class="calendar reveal" aria-labelledby="cal-titulo">
@@ -114,15 +117,15 @@
     <!-- ───────────── Aviso de acceso (sin clave del comité) ───────────── -->
     <section class="section" id="acceso" aria-labelledby="acceso-titulo">
       <header class="section-head reveal">
-        <span class="section-num">II–IV</span>
+        <span class="section-num">II–III</span>
         <h2 id="acceso-titulo">Acceso restringido al comité</h2>
-        <p class="section-intro">Las categorías, las nominaciones y las propuestas de esta edición solo son visibles para los miembros del comité.</p>
+        <p class="section-intro">La consulta de las categorías y la presentación de propuestas están reservadas a los miembros del comité.</p>
       </header>
       <div class="lock-state acceso reveal">
         <svg class="acceso-icono" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg>
         <p class="acceso-sello">Acceso restringido · Solo comité</p>
         <p class="big">Contenido reservado al comité.</p>
-        <p>Sus miembros han recibido la clave por correo. Con ella podrán consultar las categorías y las nominaciones, presentar propuestas y secundar las ajenas.</p>
+        <p>Sus miembros han recibido la clave por correo. Con ella podrán consultar las categorías clásicas y presentar nuevas categorías y candidaturas. Las propuestas son confidenciales: solo la organización las conoce hasta la gala.</p>
         <p class="form-status is-error" id="acceso-estado" role="status" hidden></p>
         <button type="button" class="btn btn-gold" id="acceso-entrar">Introducir la clave del comité</button>
         <p class="acceso-nota">Quien no la haya recibido probablemente no forma parte del comité. Si considera que debería, puede interponer recurso de alzada.</p>
@@ -139,19 +142,19 @@
       <div class="awards-grid" id="clasicas"></div>
     </section>
 
-    <!-- ───────────── III. Propuestas (comité) ───────────── -->
-    <section class="section" id="propuestas" data-comite hidden>
+    <!-- ───────────── Propuestas recibidas (solo administración) ───────────── -->
+    <section class="section" id="propuestas" data-admin hidden>
       <header class="section-head reveal">
-        <span class="section-num">III</span>
-        <h2>Propuestas de esta edición</h2>
-        <p class="section-intro">Categorías planteadas para este año, con sus candidaturas. Pueden secundarse; la organización tomará nota del entusiasmo.</p>
+        <span class="section-num">Adm.</span>
+        <h2>Propuestas recibidas</h2>
+        <p class="section-intro">Vista de administración: todas las categorías y candidaturas presentadas. El resto del comité no tiene acceso a ella.</p>
       </header>
 
       <div class="toolbar reveal">
         <p class="toolbar-summary" id="resumen" aria-live="polite"></p>
         <div class="toolbar-actions">
           <div class="segmented" role="group" aria-label="Ordenar propuestas">
-            <button type="button" data-orden="apoyos" aria-pressed="true">Más secundadas</button>
+            <button type="button" data-orden="nominaciones" aria-pressed="true">Más nominaciones</button>
             <button type="button" data-orden="recientes" aria-pressed="false">Más recientes</button>
           </div>
           <button type="button" class="icon-btn" id="actualizar" aria-label="Actualizar propuestas" title="Actualizar">
@@ -164,17 +167,17 @@
       <div class="awards-grid" id="lista-propuestas" aria-busy="true"></div>
     </section>
 
-    <!-- ───────────── IV. Formulario (comité) ───────────── -->
+    <!-- ───────────── III. Formulario (comité) ───────────── -->
     <section class="section" id="proponer" data-comite hidden>
       <header class="section-head reveal">
-        <span class="section-num">IV</span>
+        <span class="section-num">III</span>
         <h2>Presentar una propuesta</h2>
       </header>
 
       <div class="form-layout">
         <div class="form-intro reveal">
-          <p>Puede proponerse una categoría nueva, con o sin primer candidato, o nominar a alguien en una categoría ya existente, clásica o no.</p>
-          <p>Las propuestas quedan a la vista del resto del comité. Conviene redactarlas pensando que se leerán en voz alta.</p>
+          <p>Puede proponerse una categoría nueva, con sus candidaturas, o nominar a alguien en una de las categorías clásicas.</p>
+          <p>Las propuestas son confidenciales: no las verá el resto del comité, solo la organización, hasta la gala. Conviene, aun así, redactarlas pensando que se leerán en voz alta.</p>
         </div>
 
         <div class="form-card reveal">
@@ -207,20 +210,27 @@
               <div class="field-foot"><span></span><span class="counter" data-para="cat-texto"></span></div>
             </div>
 
-            <details class="extra">
-              <summary>Añadir ya un primer candidato</summary>
-              <div class="extra-body">
+            <fieldset class="candidatos">
+              <legend>Candidaturas <span class="optional">(opcional, hasta 5)</span></legend>
+              <ol class="candidatos-lista" id="cat-candidatos"></ol>
+              <button type="button" class="link-btn candidatos-mas" id="cat-mas">Añadir otra candidatura</button>
+            </fieldset>
+            <template id="tpl-candidato">
+              <li class="candidato-fila">
                 <div class="field">
-                  <label for="cat-cand-titulo">Candidato o candidata</label>
-                  <input id="cat-cand-titulo" name="candTitulo" maxlength="80" autocomplete="off" list="nombres-usados">
+                  <label data-etiqueta="titulo">Candidatura</label>
+                  <input data-campo="titulo" maxlength="80" autocomplete="off" list="nombres-usados" placeholder="Nombre y apellido">
                 </div>
                 <div class="field">
-                  <label for="cat-cand-texto">Justificación</label>
-                  <textarea id="cat-cand-texto" name="candTexto" rows="3" maxlength="400"></textarea>
-                  <div class="field-foot"><span></span><span class="counter" data-para="cat-cand-texto"></span></div>
+                  <label data-etiqueta="texto">Justificación <span class="optional">(opcional)</span></label>
+                  <textarea data-campo="texto" rows="2" maxlength="400" placeholder="Hechos probados, a ser posible."></textarea>
+                  <div class="field-foot">
+                    <button type="button" class="link-btn" data-quitar>Quitar</button>
+                    <span class="counter"></span>
+                  </div>
                 </div>
-              </div>
-            </details>
+              </li>
+            </template>
 
             <div class="field">
               <label for="cat-autor">Firmado por <span class="optional">(opcional)</span></label>
@@ -248,7 +258,7 @@
             <div class="field">
               <label for="nom-titulo">Candidato o candidata</label>
               <input id="nom-titulo" name="titulo" required minlength="2" maxlength="80" autocomplete="off" list="nombres-usados">
-              <p class="hint">Conviene escribir el nombre como lo hayan escrito otros: el recuento de nominaciones depende de ello.</p>
+              <p class="hint">Conviene escribir nombre y apellido: el recuento de nominaciones depende de que todos lo escriban igual.</p>
             </div>
 
             <div class="field">
@@ -279,16 +289,17 @@
       </div>
     </section>
 
-    <!-- ───────────── V. Bases ───────────── -->
+    <!-- ───────────── IV. Bases ───────────── -->
     <section class="section" id="bases">
       <header class="section-head reveal">
-        <span class="section-num">V</span>
+        <span class="section-num">IV</span>
         <h2>Bases</h2>
       </header>
       <ol class="rules reveal">
         <li>Puede participar cualquier miembro del comité; es decir, cualquier persona que vaya a asistir a la cena, pertenezca o no al departamento.</li>
         <li>Las categorías deberán poder leerse en voz alta durante la cena sin que sea preciso consultar a la Asesoría Jurídica.</li>
         <li>Las justificaciones serán breves. Esto no es una solicitud de sexenio.</li>
+        <li>Las propuestas son confidenciales hasta la gala. Solo la organización tiene acceso a ellas, lo que no garantiza su discreción, pero sí la limita.</li>
         <li>Se admite la autonominación. Se tendrá en cuenta.</li>
         <li>La organización podrá fusionar categorías redundantes, descartar las improcedentes y apropiarse de las mejores ideas sin citar la fuente.</li>
         <li>El plazo concluye la víspera de la cena. No habrá ampliación de plazo.</li>
@@ -307,7 +318,7 @@
   <dialog class="dialog" id="dialogo-clave" aria-labelledby="clave-titulo">
     <form method="dialog" id="form-clave">
       <h3 id="clave-titulo">Acceso restringido al comité</h3>
-      <p>Las categorías, las nominaciones y las propuestas solo son visibles para los miembros del comité. Introduzca la clave que la organización les ha enviado por correo; si no la encuentra, revise la carpeta de correo no deseado, donde suelen acabar los asuntos importantes.</p>
+      <p>Las categorías y el formulario de propuestas están reservados a los miembros del comité. Introduzca la clave que la organización les ha enviado por correo; si no la encuentra, revise la carpeta de correo no deseado, donde suelen acabar los asuntos importantes.</p>
       <input type="text" name="usuario" value="DanDIIS" autocomplete="username" hidden>
       <div class="field">
         <label for="clave">Clave</label>

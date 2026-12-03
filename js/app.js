@@ -2,9 +2,11 @@
  * Interfaz: categorías, propuestas, formularios y pequeños detalles.
  * Todo el texto que procede de los usuarios se inserta con textContent (nunca innerHTML).
  *
- * Acceso: las secciones marcadas con data-comite (categorías, propuestas y formulario)
- * permanecen ocultas y vacías hasta que el servidor acepta la clave del comité. Su
- * contenido (categorías clásicas, sugerencias, propuestas) llega en esa misma respuesta.
+ * Acceso, según la clave que acepte el servidor:
+ *   - sin clave: solo la parte pública y un aviso de acceso restringido;
+ *   - comité (data-comite): categorías clásicas y formulario. No ve las propuestas ajenas;
+ *   - administración (data-admin): además, todas las propuestas y nominaciones.
+ * El contenido reservado llega en la respuesta del servidor; la página no lo contiene.
  */
 import { CONFIG } from './config.js';
 import * as api from './api.js';
@@ -13,24 +15,25 @@ import { lanzarConfeti } from './confeti.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-const APOYOS_LS = 'dandiis.apoyos';
 const AUTOR_LS = 'dandiis.autor';
 const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const estado = {
-  items: [],
+  rol: '',                 // '' | 'comite' | 'admin'
+  items: [],               // propuestas (solo con rol admin)
+  total: 0,                // número de propuestas (lo único que ve el comité)
   clasicas: [],            // categorías clásicas (las envía el servidor con la clave)
   sugerencias: [],
   fase: 'cargando',        // 'cargando' | 'listo' | 'bloqueado' | 'error'
   codigoError: '',
   errorRefresco: false,
-  orden: 'apoyos',
+  orden: 'nominaciones',
   abiertas: new Set(),     // tarjetas con la lista de nominaciones desplegada
   recientes: new Set(),    // elementos recién creados (se resaltan una vez)
   cargadoEn: 0,
 };
 let idx = indexar([]);
-const apoyosPropios = new Set(leerJSON(APOYOS_LS, []));
+const esAdmin = () => estado.fase === 'listo' && estado.rol === 'admin';
 
 /** Categorías clásicas que admiten nominaciones (la calculada no). */
 function nominables() {
@@ -56,12 +59,13 @@ export function iniciarApp() {
   renderTodo();
   cargar();
 
+  // Solo la vista de administración se actualiza sola: el comité no ve propuestas.
   setInterval(() => {
-    if (document.visibilityState === 'visible' && estado.fase === 'listo') cargar();
+    if (document.visibilityState === 'visible' && esAdmin()) cargar();
   }, Math.max(30, CONFIG.REFRESCO_S) * 1000);
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && estado.fase === 'listo' && Date.now() - estado.cargadoEn > 60_000) cargar();
+    if (document.visibilityState === 'visible' && esAdmin() && Date.now() - estado.cargadoEn > 60_000) cargar();
   });
 }
 
@@ -124,7 +128,9 @@ function cargar({ conDialogo = false } = {}) {
   cargaEnCurso = (async () => {
     try {
       const datos = conDialogo ? await conClave(() => api.listar()) : await api.listar();
-      estado.items = datos.items.filter(esElementoValido);
+      estado.rol = datos.rol;
+      estado.items = datos.rol === 'admin' ? datos.items.filter(esElementoValido) : [];
+      estado.total = datos.rol === 'admin' ? contarPropuestas(estado.items) : datos.total;
       estado.clasicas = datos.clasicas;
       estado.sugerencias = datos.sugerencias;
       estado.fase = 'listo';
@@ -152,11 +158,17 @@ function cargar({ conDialogo = false } = {}) {
 }
 
 function esElementoValido(i) {
-  return i && typeof i.id === 'string' && ['categoria', 'candidato', 'apoyo'].includes(i.tipo);
+  return i && typeof i.id === 'string' && ['categoria', 'candidato'].includes(i.tipo);
+}
+
+function contarPropuestas(items) {
+  return items.filter((i) => i.tipo === 'categoria' || i.tipo === 'candidato').length;
 }
 
 /** Sin acceso, no se conserva nada del contenido reservado (ni en memoria ni en la página). */
 function olvidarContenido() {
+  estado.rol = '';
+  estado.total = 0;
   estado.items = [];
   estado.clasicas = [];
   estado.sugerencias = [];
@@ -166,25 +178,23 @@ function olvidarContenido() {
 function indexar(items) {
   const categorias = [];
   const candidatos = new Map();
-  const apoyos = new Map();
   for (const it of items) {
     if (it.tipo === 'categoria') categorias.push(it);
     else if (it.tipo === 'candidato') {
       if (!candidatos.has(it.ref)) candidatos.set(it.ref, []);
       candidatos.get(it.ref).push(it);
-    } else if (it.tipo === 'apoyo') apoyos.set(it.ref, (apoyos.get(it.ref) || 0) + 1);
+    }
   }
   const validas = new Set([...nominables().map((c) => c.id), ...categorias.map((c) => c.id)]);
   for (const ref of Array.from(candidatos.keys())) if (!validas.has(ref)) candidatos.delete(ref);
   const nNominaciones = Array.from(candidatos.values()).reduce((s, l) => s + l.length, 0);
-  return { categorias, candidatos, apoyos, nNominaciones };
+  return { categorias, candidatos, nNominaciones };
 }
 
-const apoyosDe = (id) => idx.apoyos.get(id) || 0;
 const candidatosDe = (id) => idx.candidatos.get(id) || [];
 
 function puntuacion(cat) {
-  return apoyosDe(cat.id) + candidatosDe(cat.id).reduce((s, c) => s + 1 + apoyosDe(c.id), 0);
+  return candidatosDe(cat.id).length;
 }
 
 function rankingNominaciones() {
@@ -194,7 +204,7 @@ function rankingNominaciones() {
       const clave = normalizar(c.titulo);
       if (!clave) continue;
       const e = tabla.get(clave) || { puntos: 0, formas: new Map() };
-      e.puntos += 1 + apoyosDe(c.id);
+      e.puntos += 1;
       e.formas.set(c.titulo, (e.formas.get(c.titulo) || 0) + 1);
       tabla.set(clave, e);
     }
@@ -221,12 +231,18 @@ function renderTodo() {
   estado.recientes.clear();
 }
 
-/** Muestra el aviso de acceso restringido o, con acceso, las secciones del comité. */
+/** Muestra el aviso de acceso restringido o, con acceso, las secciones de cada rol. */
 function renderAcceso() {
   const abierto = estado.fase === 'listo';
+  const admin = esAdmin();
   $$('[data-comite]').forEach((s) => { s.hidden = !abierto; });
+  $$('[data-admin], [data-solo-admin]').forEach((s) => { s.hidden = !admin; });
   if (abierto && !estado.clasicas.length) $('#categorias').hidden = true;
   $('#sugerencia').hidden = !estado.sugerencias.length;
+
+  const sesion = $('#sesion');
+  sesion.hidden = !abierto || api.modo === 'local';
+  $('.sesion-rol', sesion).textContent = admin ? 'Administración' : 'Comité';
 
   const panel = $('#acceso');
   panel.hidden = abierto;
@@ -255,7 +271,7 @@ function renderPropuestas() {
   const resumen = $('#resumen');
   cont.setAttribute('aria-busy', String(estado.fase === 'cargando'));
 
-  if (estado.fase !== 'listo') {
+  if (!esAdmin()) {
     resumen.textContent = '';
     cont.replaceChildren();
     return;
@@ -272,14 +288,13 @@ function renderPropuestas() {
       el('div', { class: 'empty-state' },
         el('p', { class: 'big' }, 'Todavía no se ha propuesto ninguna categoría.'),
         el('p', {}, 'El plazo está abierto; la inspiración, al parecer, aún no.'),
-        el('a', { class: 'btn btn-gold', href: '#proponer', onclick: () => activarPestana('categoria') }, 'Proponer la primera'),
       ),
     );
     return;
   }
 
   const orden = [...idx.categorias].sort((a, b) =>
-    estado.orden === 'apoyos'
+    estado.orden === 'nominaciones'
       ? puntuacion(b) - puntuacion(a) || fechaDe(b) - fechaDe(a)
       : fechaDe(b) - fechaDe(a),
   );
@@ -297,7 +312,8 @@ function renderPropuestas() {
 }
 
 function tarjeta({ id, kicker, titulo, descripcion, autor, clasica }) {
-  const cands = [...candidatosDe(id)].sort((a, b) => apoyosDe(b.id) - apoyosDe(a.id) || fechaDe(a) - fechaDe(b));
+  if (!esAdmin()) return tarjetaComite({ id, kicker, titulo, descripcion });
+  const cands = [...candidatosDe(id)].sort((a, b) => fechaDe(a) - fechaDe(b));
   const abierta = estado.abiertas.has(id) && cands.length > 0;
   const listaId = `nominaciones-${id}`;
 
@@ -326,14 +342,7 @@ function tarjeta({ id, kicker, titulo, descripcion, autor, clasica }) {
     },
   }, textoNominaciones(cands.length), el('span', { class: 'chev', 'aria-hidden': 'true' }));
 
-  const botones = el('div', { class: 'award-buttons' });
-  if (!clasica) botones.append(botonApoyo(id));
-  botones.append(el('button', {
-    type: 'button',
-    class: 'btn-mini',
-    'data-foco': `nominar:${id}`,
-    onclick: () => irANominar(id),
-  }, 'Nominar'));
+  const botones = el('div', { class: 'award-buttons' }, botonNominar(id));
   principal.append(el('div', { class: 'award-actions' }, alternar, botones));
   art.append(el('div', { class: 'award-glow', 'aria-hidden': 'true' }), principal);
 
@@ -343,7 +352,6 @@ function tarjeta({ id, kicker, titulo, descripcion, autor, clasica }) {
       lista.append(el('li', { class: `nominee${estado.recientes.has(c.id) ? ' is-new' : ''}` },
         el('div', { class: 'nominee-row' },
           el('span', { class: 'nominee-name' }, c.titulo),
-          botonApoyo(c.id),
         ),
         c.texto ? el('p', { class: 'nominee-why' }, c.texto) : null,
         el('p', { class: 'nominee-by' }, `${c.autor ? `— ${c.autor}` : '— Anónimo'} · ${haceCuanto(c.fecha)}`),
@@ -354,6 +362,31 @@ function tarjeta({ id, kicker, titulo, descripcion, autor, clasica }) {
   return art;
 }
 
+/** Tarjeta de categoría clásica para el comité: sin nominaciones a la vista. */
+function tarjetaComite({ id, kicker, titulo, descripcion }) {
+  return el('article', { class: 'award award--clasica' },
+    el('div', { class: 'award-glow', 'aria-hidden': 'true' }),
+    el('div', { class: 'award-main' },
+      el('p', { class: 'award-kicker' }, kicker),
+      el('h3', { class: 'award-title' }, titulo),
+      descripcion ? el('p', { class: 'award-desc' }, descripcion) : null,
+      el('div', { class: 'award-actions' },
+        el('span', { class: 'award-reserva' }, 'Nominaciones reservadas'),
+        el('div', { class: 'award-buttons' }, botonNominar(id)),
+      ),
+    ),
+  );
+}
+
+function botonNominar(id) {
+  return el('button', {
+    type: 'button',
+    class: 'btn-mini',
+    'data-foco': `nominar:${id}`,
+    onclick: () => irANominar(id),
+  }, 'Nominar');
+}
+
 /** Premio sin candidaturas: se calcula a partir de todas las nominaciones. */
 function tarjetaCalculada(c) {
   const art = el('article', { class: 'award award--calculado' },
@@ -362,6 +395,11 @@ function tarjetaCalculada(c) {
     el('h3', { class: 'award-title' }, c.titulo),
     c.descripcion ? el('p', { class: 'award-desc' }, c.descripcion) : null,
   );
+
+  if (!esAdmin()) {
+    art.append(el('p', { class: 'ranking-note' }, 'El recuento se dará a conocer durante la gala. Hasta entonces, solo la organización conoce las nominaciones.'));
+    return art;
+  }
 
   const ranking = rankingNominaciones().slice(0, 5);
   if (!ranking.length) {
@@ -380,21 +418,8 @@ function tarjetaCalculada(c) {
       barra,
     ));
   });
-  art.append(ol, el('p', { class: 'ranking-note' }, 'Recuento provisional: cada nominación y cada apoyo suman un punto, sea cual sea la categoría.'));
+  art.append(ol, el('p', { class: 'ranking-note' }, 'Recuento provisional: cada nominación suma un punto, sea cual sea la categoría.'));
   return art;
-}
-
-function botonApoyo(id) {
-  const n = apoyosDe(id);
-  const hecho = apoyosPropios.has(id);
-  return el('button', {
-    type: 'button',
-    class: 'btn-mini',
-    'aria-pressed': String(hecho),
-    'aria-label': `${hecho ? 'Secundada' : 'Secundar'}; ${n} ${n === 1 ? 'apoyo' : 'apoyos'}`,
-    'data-foco': `apoyo:${id}`,
-    onclick: () => secundar(id),
-  }, hecho ? 'Secundada' : 'Secundar', el('span', { class: 'n', 'aria-hidden': 'true' }, String(n)));
 }
 
 function textoNominaciones(n) {
@@ -410,7 +435,7 @@ function renderSelector() {
     hijos.push(el('optgroup', { label: 'Categorías clásicas' },
       ...nominables().map((c) => el('option', { value: c.id }, `${c.kicker} ${c.titulo}`))));
   }
-  if (idx.categorias.length) {
+  if (esAdmin() && idx.categorias.length) {
     const propuestas = [...idx.categorias].sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
     hijos.push(el('optgroup', { label: 'Propuestas de esta edición' },
       ...propuestas.map((c) => el('option', { value: c.id }, recortar(c.titulo, 80)))));
@@ -439,7 +464,7 @@ function renderCifras() {
   const nodo = $('[data-cifra="propuestas"]');
   if (!nodo) return;
   if (estado.fase !== 'listo') { nodo.textContent = '—'; return; }
-  const valor = idx.categorias.length + idx.nNominaciones;
+  const valor = esAdmin() ? idx.categorias.length + idx.nNominaciones : estado.total;
   const previo = cifrasPrevias.get(nodo) ?? 0;
   cifrasPrevias.set(nodo, valor);
   if (reducido || previo === valor) { nodo.textContent = String(valor); return; }
@@ -457,25 +482,6 @@ function renderCifras() {
 /* ══════════════════════════════════════════════════════════════════════
    Acciones
    ══════════════════════════════════════════════════════════════════════ */
-
-async function secundar(id) {
-  if (apoyosPropios.has(id)) return;
-  apoyosPropios.add(id);
-  guardarJSON(APOYOS_LS, Array.from(apoyosPropios));
-  const provisional = { id: `tmp-${Date.now()}`, tipo: 'apoyo', ref: id, fecha: new Date().toISOString(), titulo: '', texto: '', autor: '' };
-  estado.items.push(provisional);
-  renderTodo();
-  try {
-    const r = await conClave(() => api.crear({ tipo: 'apoyo', ref: id }));
-    estado.items = estado.items.filter((i) => i !== provisional).concat(r.visible ? r.items : []);
-  } catch (e) {
-    apoyosPropios.delete(id);
-    guardarJSON(APOYOS_LS, Array.from(apoyosPropios));
-    estado.items = estado.items.filter((i) => i !== provisional);
-    aviso(mensajeError(e));
-  }
-  renderTodo();
-}
 
 function irANominar(id) {
   activarPestana('candidato');
@@ -595,21 +601,87 @@ function moverIndicador() {
 }
 
 function iniciarContadores() {
-  for (const c of $$('.counter[data-para]')) {
-    const campo = document.getElementById(c.dataset.para);
-    const max = Number(campo.getAttribute('maxlength')) || 0;
-    const act = () => {
-      const n = Array.from(campo.value).length;
-      c.textContent = `${n} / ${max}`;
-      c.classList.toggle('is-near', n > max * 0.85);
-    };
-    campo.addEventListener('input', act);
-    campo.form?.addEventListener('reset', () => setTimeout(act, 0));
-    act();
+  for (const c of $$('.counter[data-para]')) enlazarContador(document.getElementById(c.dataset.para), c);
+  document.addEventListener('input', (e) => {
+    if (e.target instanceof Element) e.target.closest('.field')?.classList.remove('is-invalid');
+  });
+}
+
+function enlazarContador(campo, contador, { conReset = true } = {}) {
+  const max = Number(campo.getAttribute('maxlength')) || 0;
+  const act = () => {
+    const n = Array.from(campo.value).length;
+    contador.textContent = `${n} / ${max}`;
+    contador.classList.toggle('is-near', n > max * 0.85);
+  };
+  campo.addEventListener('input', act);
+  if (conReset) campo.form?.addEventListener('reset', () => setTimeout(act, 0));
+  act();
+}
+
+/* ── Candidaturas de una categoría nueva (hasta api.MAX_CANDIDATOS) ── */
+
+let numCandidato = 0;
+
+function iniciarCandidatos() {
+  $('#cat-mas').addEventListener('click', () => anadirCandidato()?.querySelector('input').focus());
+  $('#panel-categoria').addEventListener('reset', () => setTimeout(reiniciarCandidatos, 0));
+  reiniciarCandidatos();
+}
+
+function reiniciarCandidatos() {
+  $('#cat-candidatos').replaceChildren();
+  anadirCandidato();
+}
+
+function anadirCandidato() {
+  const lista = $('#cat-candidatos');
+  if (lista.children.length >= api.MAX_CANDIDATOS) return null;
+  const fila = $('#tpl-candidato').content.firstElementChild.cloneNode(true);
+  const n = ++numCandidato;
+  const titulo = $('[data-campo="titulo"]', fila);
+  const texto = $('[data-campo="texto"]', fila);
+  titulo.id = `cand-${n}-titulo`;
+  texto.id = `cand-${n}-texto`;
+  $('[data-etiqueta="titulo"]', fila).htmlFor = titulo.id;
+  $('[data-etiqueta="texto"]', fila).htmlFor = texto.id;
+  enlazarContador(texto, $('.counter', fila), { conReset: false });
+  $('[data-quitar]', fila).addEventListener('click', () => {
+    fila.remove();
+    renumerarCandidatos();
+    $('#cat-candidatos [data-campo="titulo"]')?.focus();
+  });
+  lista.append(fila);
+  renumerarCandidatos();
+  return fila;
+}
+
+function renumerarCandidatos() {
+  const filas = $$('#cat-candidatos > li');
+  filas.forEach((f, i) => {
+    $('[data-etiqueta="titulo"]', f).textContent = filas.length > 1 ? `Candidatura ${i + 1}` : 'Candidatura';
+    $('[data-quitar]', f).hidden = filas.length === 1;
+  });
+  $('#cat-mas').hidden = filas.length >= api.MAX_CANDIDATOS;
+}
+
+/** Candidaturas rellenas, o null si alguna está a medias (justificación sin nombre). */
+function leerCandidatos(form) {
+  const candidatos = [];
+  let incompleta = null;
+  for (const fila of $$('#cat-candidatos > li')) {
+    const t = $('[data-campo="titulo"]', fila);
+    const x = $('[data-campo="texto"]', fila);
+    if (t.value.trim().length >= 2) candidatos.push({ titulo: t.value, texto: x.value });
+    else if (t.value.trim() || x.value.trim()) {
+      t.closest('.field').classList.add('is-invalid');
+      incompleta ??= t;
+    }
   }
-  for (const campo of $$('input, select, textarea')) {
-    campo.addEventListener('input', () => campo.closest('.field')?.classList.remove('is-invalid'));
-  }
+  if (!incompleta) return candidatos;
+  incompleta.focus();
+  mostrarEstado(form.querySelector('.form-status'), 'Falta el nombre de alguna candidatura.', 'is-error');
+  return null;
 }
 
 function iniciarSugerencias() {
@@ -642,28 +714,32 @@ function iniciarFormularios() {
   const autor = leerJSON(AUTOR_LS, '');
   $$('[data-recordar="autor"]').forEach((i) => { i.value = typeof autor === 'string' ? autor : ''; });
 
+  iniciarCandidatos();
+
   const fCat = $('#panel-categoria');
   fCat.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!validar(fCat)) return;
+    const candidatos = leerCandidatos(fCat);
+    if (!candidatos) return;
     const f = fCat.elements;
     const datos = {
       tipo: 'categoria',
       titulo: f.titulo.value,
       texto: f.texto.value,
+      candidatos,
       autor: f.autor.value,
       web: f.web.value,
     };
-    if (f.candTitulo.value.trim()) datos.candidato = { titulo: f.candTitulo.value, texto: f.candTexto.value };
     await enviar(fCat, datos, (r) => {
+      const n = r.items.filter((i) => i.tipo === 'candidato').length;
+      const con = n ? ` con ${n} ${n === 1 ? 'candidatura' : 'candidaturas'}` : '';
       const cat = r.items.find((i) => i.tipo === 'categoria');
-      if (!r.visible) return 'Propuesta registrada. Será visible en cuanto la organización la haya revisado.';
-      if (cat) {
-        if (datos.candidato) estado.abiertas.add(cat.id);
-        return el('span', {}, 'Propuesta registrada. Será estudiada con el rigor habitual. ',
-          el('a', { href: `#prop-${cat.id}` }, 'Verla en el listado'));
+      if (esAdmin() && cat) {
+        if (n) estado.abiertas.add(cat.id);
+        return el('span', {}, `Propuesta registrada${con}. `, el('a', { href: `#prop-${cat.id}` }, 'Verla en el listado'));
       }
-      return 'Propuesta registrada.';
+      return `Propuesta registrada${con}. Queda bajo custodia de la organización hasta la gala.`;
     });
   });
 
@@ -680,11 +756,9 @@ function iniciarFormularios() {
       autor: f.autor.value,
       web: f.web.value,
     };
-    await enviar(fNom, datos, (r) => {
-      if (r.visible) estado.abiertas.add(datos.ref);
-      return r.visible
-        ? 'Nominación registrada. La persona nominada no ha sido informada, de momento.'
-        : 'Nominación registrada. Será visible en cuanto la organización la haya revisado.';
+    await enviar(fNom, datos, () => {
+      if (esAdmin()) estado.abiertas.add(datos.ref);
+      return 'Nominación registrada. Ni la persona nominada ni el resto del comité lo sabrán hasta la gala.';
     }, { conservar: ['ref'] });
   });
 }
@@ -701,14 +775,16 @@ async function enviar(form, datos, exito, { conservar = [] } = {}) {
   try {
     const r = await conClave(() => api.crear(datos));
     const mensaje = exito(r);
-    if (r.visible) {
+    if (esAdmin()) {
       for (const i of r.items) {
         estado.recientes.add(i.id);
         if (i.ref) estado.recientes.add(i.ref);
       }
       estado.items.push(...r.items.filter(esElementoValido));
-      if (estado.fase !== 'listo') cargar(); else renderTodo();
+    } else {
+      estado.total += contarPropuestas(r.items);
     }
+    if (estado.fase !== 'listo') cargar(); else renderTodo();
     guardarJSON(AUTOR_LS, (datos.autor || '').trim());
 
     const guardados = Object.fromEntries(conservar.map((n) => [n, form.elements[n].value]));
@@ -716,8 +792,6 @@ async function enviar(form, datos, exito, { conservar = [] } = {}) {
     form.reset();
     form.elements.autor.value = autor;
     for (const [n, v] of Object.entries(guardados)) form.elements[n].value = v;
-    const extra = form.querySelector('details');
-    if (extra) extra.open = false;
     $$('[data-recordar="autor"]').forEach((i) => { i.value = autor; });
 
     mostrarEstado(salida, mensaje, 'is-ok');
@@ -770,14 +844,24 @@ function iniciarAcceso() {
     }
   });
 
-  // Sin acceso, los enlaces a secciones reservadas llevan al aviso.
+  // Cerrar el acceso en este navegador (equipos compartidos, o para cambiar de clave).
+  $('#sesion').addEventListener('click', () => {
+    api.guardarClave('');
+    olvidarContenido();
+    estado.fase = 'bloqueado';
+    renderTodo();
+    $('#acceso').scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  // Los enlaces a secciones ocultas llevan, sin acceso, al aviso; con acceso, a ninguna parte.
   document.addEventListener('click', (e) => {
-    if (estado.fase === 'listo') return;
     const a = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
     if (!a) return;
     const destino = document.getElementById(decodeURIComponent(a.hash.slice(1)));
-    if (!destino || !destino.closest('[data-comite]')) return;
+    const seccion = destino?.closest('[data-comite], [data-admin]');
+    if (!seccion || !seccion.hidden) return;
     e.preventDefault();
+    if (estado.fase === 'listo') return;
     $('#acceso').scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
     setTimeout(() => $('#acceso-entrar').focus({ preventScroll: true }), reducido ? 0 : 450);
   });
