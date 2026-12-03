@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Premios DanDIIS</title>
+  <meta name="description" content="Propuesta de categorías y candidaturas para los Premios DanDIIS, cena de Navidad del DIIS.">
+  <meta name="theme-color" content="#0c0b0a">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script>document.documentElement.classList.add('js');</script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#proponer">Ir al formulario</a>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#inicio" aria-label="Premios DanDIIS, inicio">
+      <span class="brand-mark" aria-hidden="true">D</span>
+      <span>DanDIIS</span>
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#premios">Los premios</a>
+      <a href="#categorias">Categorías</a>
+      <a href="#propuestas">Propuestas</a>
+      <a href="#bases">Bases</a>
+      <a class="nav-cta" href="#proponer" data-pestana="categoria">Proponer</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ───────────── Portada ───────────── -->
+    <section class="hero" id="inicio">
+      <div class="hero-text">
+        <p class="eyebrow"><span><span data-edicion>VI edición</span> · Cena de Navidad · <span data-fecha-cena>2026</span></span></p>
+        <h1 class="hero-title">Premios <em>DanDIIS</em></h1>
+        <p class="lead">Galardones que el Departamento de Informática e Ingeniería de Sistemas concede cada Navidad a aquellos méritos que ninguna agencia de evaluación ha sabido apreciar.</p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" href="#proponer" data-pestana="categoria">Proponer una categoría</a>
+          <a class="btn btn-ghost" href="#proponer" data-pestana="candidato">Nominar a alguien</a>
+        </div>
+        <dl class="stats">
+          <div><dt>Ediciones celebradas</dt><dd data-cifra="ediciones">5</dd></div>
+          <div><dt>Propuestas recibidas</dt><dd data-cifra="propuestas">—</dd></div>
+          <div><dt>Recursos de alzada</dt><dd>0</dd></div>
+        </dl>
+      </div>
+
+      <figure class="stage" id="escenario">
+        <canvas id="estatuilla" tabindex="0" role="button"
+                aria-label="Estatuilla dorada. Arrástrela para girarla; pulse Intro para aplicarle un impulso."></canvas>
+        <div class="stage-fallback" aria-hidden="true">D</div>
+        <figcaption class="stage-caption">
+          <span>Arrástrela para observar su respuesta al escalón; púlsela para la respuesta al impulso. Sobreoscilación dentro de lo habitual en una reunión de departamento.</span>
+          <span class="mono telemetria">ζ = 0,30 · ω<sub>n</sub> = 6 rad/s · M<sub>p</sub> = 37 % · e(t) = <output id="telemetria" aria-live="off">0,0°</output></span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ───────────── I. Los premios ───────────── -->
+    <section class="section" id="premios">
+      <header class="section-head reveal">
+        <span class="section-num">I</span>
+        <h2>Los premios</h2>
+      </header>
+
+      <div class="about">
+        <div class="prose reveal">
+          <p class="dropcap">Desde hace cinco ediciones, la cena de Navidad del DIIS incluye una entrega de premios inspirada, con la debida distancia, en la que cierta empresa papelera de Scranton (Pensilvania) celebraba cada año. Con mejor criterio gastronómico que el original, la gala se celebra en la <a class="sponsor-link" href="https://www.instagram.com/pizzeriadafra/" target="_blank" rel="noopener noreferrer">Pizzeria da Fra</a>, cuyo propietario, Francesco, ejerce además de patrocinador.</p>
+          <p>Como en las grandes galas, las categorías no las decide un comité, sino quienes asisten. Cualquier persona del departamento —y, por tradición, algún infiltrado— puede proponer nuevas categorías, nominar candidatos a las existentes y justificar brevemente su elección. Cinco ediciones después, se trata del único procedimiento de evaluación del departamento cuyos resultados nadie ha recurrido.</p>
+          <p>La organización se limita a recopilar las propuestas, ordenarlas y asumir las consecuencias.</p>
+        </div>
+
+        <aside class="calendar reveal" aria-labelledby="cal-titulo">
+          <h3 id="cal-titulo" class="mini-title">Calendario</h3>
+          <ol>
+            <li>
+              <span class="cal-when" data-cuando="plazo">Hasta la víspera</span>
+              <span class="cal-what">Presentación de categorías y candidaturas, en esta misma página.</span>
+            </li>
+            <li>
+              <span class="cal-when" data-cuando="vispera">Víspera de la cena</span>
+              <span class="cal-what">Deliberación, a puerta cerrada y sin acta.</span>
+            </li>
+            <li>
+              <span class="cal-when" data-cuando="cena">Día de la cena</span>
+              <span class="cal-what">Entrega de galardones, entre la pizza y el panettone.</span>
+            </li>
+          </ol>
+          <p class="countdown" id="cuenta-atras" hidden></p>
+          <p class="sponsor">
+            <span class="sponsor-label">Sede y patrocinio</span>
+            <a class="sponsor-link" href="https://www.instagram.com/pizzeriadafra/" target="_blank" rel="noopener noreferrer">Pizzeria da Fra</a>
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ───────────── II. Categorías clásicas ───────────── -->
+    <section class="section" id="categorias">
+      <header class="section-head reveal">
+        <span class="section-num">II</span>
+        <h2>Categorías clásicas</h2>
+        <p class="section-intro">Consolidadas por la costumbre, se convocan de nuevo sin necesidad de propuesta. Admiten nominaciones.</p>
+      </header>
+      <div class="awards-grid" id="clasicas"></div>
+    </section>
+
+    <!-- ───────────── III. Propuestas ───────────── -->
+    <section class="section" id="propuestas">
+      <header class="section-head reveal">
+        <span class="section-num">III</span>
+        <h2>Propuestas de esta edición</h2>
+        <p class="section-intro">Categorías planteadas para este año, con sus candidaturas. Pueden secundarse; la organización tomará nota del entusiasmo.</p>
+      </header>
+
+      <div class="toolbar reveal">
+        <p class="toolbar-summary" id="resumen" aria-live="polite"></p>
+        <div class="toolbar-actions">
+          <div class="segmented" role="group" aria-label="Ordenar propuestas">
+            <button type="button" data-orden="apoyos" aria-pressed="true">Más secundadas</button>
+            <button type="button" data-orden="recientes" aria-pressed="false">Más recientes</button>
+          </div>
+          <button type="button" class="icon-btn" id="actualizar" aria-label="Actualizar propuestas" title="Actualizar">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="notice notice-local" data-modo-local hidden>Modo local: aún no se ha configurado el almacenamiento compartido, de modo que las propuestas solo se guardan en este navegador.</p>
+
+      <div class="awards-grid" id="lista-propuestas" aria-busy="true"></div>
+    </section>
+
+    <!-- ───────────── IV. Formulario ───────────── -->
+    <section class="section" id="proponer">
+      <header class="section-head reveal">
+        <span class="section-num">IV</span>
+        <h2>Presentar una propuesta</h2>
+      </header>
+
+      <div class="form-layout">
+        <div class="form-intro reveal">
+          <p>Puede proponerse una categoría nueva, con o sin primer candidato, o nominar a alguien en una categoría ya existente, clásica o no.</p>
+          <p>Las propuestas quedan a la vista del resto del departamento. Conviene redactarlas pensando que se leerán en voz alta.</p>
+        </div>
+
+        <div class="form-card reveal">
+          <div class="tabs" role="tablist" aria-label="Tipo de propuesta">
+            <span class="tabs-indicator" aria-hidden="true"></span>
+            <button type="button" role="tab" id="tab-categoria" aria-controls="panel-categoria" aria-selected="true">Nueva categoría</button>
+            <button type="button" role="tab" id="tab-candidato" aria-controls="panel-candidato" aria-selected="false" tabindex="-1">Nueva nominación</button>
+          </div>
+
+          <!-- Nueva categoría -->
+          <form class="panel" id="panel-categoria" role="tabpanel" aria-labelledby="tab-categoria" novalidate>
+            <div class="field">
+              <label for="cat-titulo">Denominación del premio</label>
+              <input id="cat-titulo" name="titulo" required minlength="3" maxlength="120" autocomplete="off"
+                     placeholder="DanDIIS «…», a…">
+              <div class="field-foot">
+                <button type="button" class="link-btn" id="sugerencia">Solicitar una sugerencia al comité</button>
+                <span class="counter" data-para="cat-titulo"></span>
+              </div>
+              <p class="suggestion" id="sugerencia-texto" hidden>
+                <span class="suggestion-text"></span>
+                <button type="button" class="link-btn" id="usar-sugerencia">Utilizarla</button>
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="cat-texto">Explicación <span class="optional">(opcional)</span></label>
+              <textarea id="cat-texto" name="texto" rows="3" maxlength="400"
+                        placeholder="Criterio de concesión, antecedentes, matices que el comité debería conocer."></textarea>
+              <div class="field-foot"><span></span><span class="counter" data-para="cat-texto"></span></div>
+            </div>
+
+            <details class="extra">
+              <summary>Añadir ya un primer candidato</summary>
+              <div class="extra-body">
+                <div class="field">
+                  <label for="cat-cand-titulo">Candidato o candidata</label>
+                  <input id="cat-cand-titulo" name="candTitulo" maxlength="80" autocomplete="off" list="nombres-usados">
+                </div>
+                <div class="field">
+                  <label for="cat-cand-texto">Justificación</label>
+                  <textarea id="cat-cand-texto" name="candTexto" rows="3" maxlength="400"></textarea>
+                  <div class="field-foot"><span></span><span class="counter" data-para="cat-cand-texto"></span></div>
+                </div>
+              </div>
+            </details>
+
+            <div class="field">
+              <label for="cat-autor">Firmado por <span class="optional">(opcional)</span></label>
+              <input id="cat-autor" name="autor" maxlength="60" autocomplete="name" data-recordar="autor">
+              <p class="hint">En blanco, la propuesta será anónima, con las garantías propias de una revisión por pares doble ciego.</p>
+            </div>
+
+            <div class="hp" aria-hidden="true">
+              <label>No rellene este campo <input name="web" tabindex="-1" autocomplete="off"></label>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-gold" type="submit">Presentar propuesta</button>
+              <p class="form-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+
+          <!-- Nueva nominación -->
+          <form class="panel" id="panel-candidato" role="tabpanel" aria-labelledby="tab-candidato" hidden novalidate>
+            <div class="field">
+              <label for="nom-ref">Categoría</label>
+              <select id="nom-ref" name="ref" required></select>
+            </div>
+
+            <div class="field">
+              <label for="nom-titulo">Candidato o candidata</label>
+              <input id="nom-titulo" name="titulo" required minlength="2" maxlength="80" autocomplete="off" list="nombres-usados">
+              <p class="hint">Conviene escribir el nombre como lo hayan escrito otros: el recuento del premio «Eloy» depende de ello.</p>
+            </div>
+
+            <div class="field">
+              <label for="nom-texto">Justificación</label>
+              <textarea id="nom-texto" name="texto" rows="4" required minlength="3" maxlength="400"
+                        placeholder="Hechos probados, a ser posible."></textarea>
+              <div class="field-foot"><span></span><span class="counter" data-para="nom-texto"></span></div>
+            </div>
+
+            <div class="field">
+              <label for="nom-autor">Firmado por <span class="optional">(opcional)</span></label>
+              <input id="nom-autor" name="autor" maxlength="60" autocomplete="name" data-recordar="autor">
+            </div>
+
+            <div class="hp" aria-hidden="true">
+              <label>No rellene este campo <input name="web" tabindex="-1" autocomplete="off"></label>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-gold" type="submit">Presentar nominación</button>
+              <p class="form-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+
+          <datalist id="nombres-usados"></datalist>
+          <p class="notice notice-local" data-modo-local hidden>Modo local: las propuestas solo se guardan en este navegador.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── V. Bases ───────────── -->
+    <section class="section" id="bases">
+      <header class="section-head reveal">
+        <span class="section-num">V</span>
+        <h2>Bases</h2>
+      </header>
+      <ol class="rules reveal">
+        <li>Puede participar cualquier persona del departamento, así como quien, sin serlo, vaya a asistir a la cena (véase premio «Carlos Bobed»).</li>
+        <li>Las categorías deberán poder leerse en voz alta durante la cena sin que sea preciso consultar a la Asesoría Jurídica.</li>
+        <li>Las justificaciones serán breves. Esto no es una solicitud de sexenio.</li>
+        <li>Se admite la autonominación. Se tendrá en cuenta.</li>
+        <li>La organización podrá fusionar categorías redundantes, descartar las improcedentes y apropiarse de las mejores ideas sin citar la fuente.</li>
+        <li>El plazo concluye la víspera de la cena. No habrá ampliación de plazo.</li>
+        <li>El patrocinio de la Pizzeria da Fra no condiciona el fallo del jurado. Lo hace, en todo caso, más llevadero.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><span class="brand-mark" aria-hidden="true">D</span><span>Premios DanDIIS · <span data-edicion>VI edición</span></span></p>
+    <p>Con el patrocinio de <a class="sponsor-link" href="https://www.instagram.com/pizzeriadafra/" target="_blank" rel="noopener noreferrer">Pizzeria da Fra</a></p>
+    <p class="footer-note">Iniciativa sin carácter oficial, sin financiación pública y, a la vista de las ediciones anteriores, sin remedio.</p>
+  </footer>
+
+  <!-- Clave de acceso (solo si el servidor la exige) -->
+  <dialog class="dialog" id="dialogo-clave" aria-labelledby="clave-titulo">
+    <form method="dialog" id="form-clave">
+      <h3 id="clave-titulo">Acceso restringido</h3>
+      <p>Para consultar y presentar propuestas se necesita la clave que la organización ha enviado por correo. Si no la encuentra, revise la carpeta de correo no deseado, donde suelen acabar los asuntos importantes.</p>
+      <input type="text" name="usuario" value="DanDIIS" autocomplete="username" hidden>
+      <div class="field">
+        <label for="clave">Clave</label>
+        <input id="clave" name="clave" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="form-status is-error" id="clave-error" hidden>Clave incorrecta.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancelar" type="button" id="clave-cancelar">Cancelar</button>
+        <button class="btn btn-gold" value="ok" type="submit">Acceder</button>
+      </div>
+    </form>
+  </dialog>
+
+  <canvas class="confetti" id="confeti" aria-hidden="true"></canvas>
+</body>
+</html>
