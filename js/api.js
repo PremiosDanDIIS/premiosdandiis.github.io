@@ -9,9 +9,11 @@
  * Cada elemento tiene la forma { id, fecha, tipo, ref, titulo, texto, autor }, con
  * tipo ∈ { 'categoria', 'candidato', 'apoyo' } y ref = id de la categoría (candidato)
  * o del elemento secundado (apoyo).
+ *
+ * Las categorías clásicas y las sugerencias no están en la web: el servidor solo las
+ * envía, junto con las propuestas, a quien presenta la clave del comité.
  */
 import { CONFIG } from './config.js';
-import { CLASICAS } from './content.js';
 
 export const LIMITES = { categoria: 120, candidato: 80, texto: 400, autor: 60 };
 export const modo = CONFIG.ENDPOINT ? 'remoto' : 'local';
@@ -40,10 +42,19 @@ export function guardarClave(valor) {
 
 /* ── API pública ──────────────────────────────────────────────────────── */
 
+/** Devuelve { items, clasicas, sugerencias }. Sin clave válida, lanza ErrorApi('clave'). */
 export async function listar() {
-  if (modo === 'local') return local.listar();
+  if (modo === 'local') return { items: await local.listar(), clasicas: [], sugerencias: [] };
   const r = await peticion({ accion: 'listar' });
-  return Array.isArray(r.items) ? r.items : [];
+  return {
+    items: Array.isArray(r.items) ? r.items : [],
+    clasicas: Array.isArray(r.clasicas) ? r.clasicas.filter(esClasicaValida) : [],
+    sugerencias: Array.isArray(r.sugerencias) ? r.sugerencias.filter((s) => typeof s === 'string' && s) : [],
+  };
+}
+
+function esClasicaValida(c) {
+  return c && typeof c.id === 'string' && typeof c.kicker === 'string' && typeof c.titulo === 'string';
 }
 
 /** Devuelve { items, visible }: los elementos creados y si ya son públicos. */
@@ -101,10 +112,7 @@ const local = {
     const items = this.leer();
     const ahora = new Date().toISOString();
     const nuevos = [];
-    const categorias = new Set([
-      ...CLASICAS.filter((c) => !c.calculado).map((c) => c.id),
-      ...items.filter((i) => i.tipo === 'categoria').map((i) => i.id),
-    ]);
+    const categorias = new Set(items.filter((i) => i.tipo === 'categoria').map((i) => i.id));
 
     if (d.tipo === 'categoria') {
       const titulo = limpiar(d.titulo, LIMITES.categoria);

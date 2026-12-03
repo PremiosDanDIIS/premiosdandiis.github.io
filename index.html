@@ -82,7 +82,7 @@
       <div class="about">
         <div class="prose reveal">
           <p class="dropcap">Desde hace cinco ediciones, la cena de Navidad del DIIS incluye una entrega de premios inspirada, con la debida distancia, en la que cierta empresa papelera de Scranton (Pensilvania) celebraba cada año. Con mejor criterio gastronómico que el original, la gala se celebra en la <a class="sponsor-link" href="https://www.instagram.com/pizzeriadafra/" target="_blank" rel="noopener noreferrer">Pizzeria da Fra</a>, cuyo propietario, Francesco, ejerce además de patrocinador.</p>
-          <p>Como en las grandes galas, las categorías no las decide un comité, sino quienes asisten. Cualquier persona del departamento —y, por tradición, algún infiltrado— puede proponer nuevas categorías, nominar candidatos a las existentes y justificar brevemente su elección. Cinco ediciones después, se trata del único procedimiento de evaluación del departamento cuyos resultados nadie ha recurrido.</p>
+          <p>Como en las grandes galas, las categorías no las impone la organización: las propone el comité, del que forma parte, a estos efectos, toda persona que asista a la cena. Cualquiera de sus miembros —y, por tradición, algún infiltrado— puede proponer nuevas categorías, nominar candidatos a las existentes y justificar brevemente su elección. Cinco ediciones después, se trata del único procedimiento de evaluación del departamento cuyos resultados nadie ha recurrido.</p>
           <p>La organización se limita a recopilar las propuestas, ordenarlas y asumir las consecuencias.</p>
         </div>
 
@@ -111,8 +111,26 @@
       </div>
     </section>
 
-    <!-- ───────────── II. Categorías clásicas ───────────── -->
-    <section class="section" id="categorias">
+    <!-- ───────────── Aviso de acceso (sin clave del comité) ───────────── -->
+    <section class="section" id="acceso" aria-labelledby="acceso-titulo">
+      <header class="section-head reveal">
+        <span class="section-num">II–IV</span>
+        <h2 id="acceso-titulo">Acceso restringido al comité</h2>
+        <p class="section-intro">Las categorías, las nominaciones y las propuestas de esta edición solo son visibles para los miembros del comité.</p>
+      </header>
+      <div class="lock-state acceso reveal">
+        <svg class="acceso-icono" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg>
+        <p class="acceso-sello">Acceso restringido · Solo comité</p>
+        <p class="big">Contenido reservado al comité.</p>
+        <p>Sus miembros han recibido la clave por correo. Con ella podrán consultar las categorías y las nominaciones, presentar propuestas y secundar las ajenas.</p>
+        <p class="form-status is-error" id="acceso-estado" role="status" hidden></p>
+        <button type="button" class="btn btn-gold" id="acceso-entrar">Introducir la clave del comité</button>
+        <p class="acceso-nota">Quien no la haya recibido probablemente no forma parte del comité. Si considera que debería, puede interponer recurso de alzada.</p>
+      </div>
+    </section>
+
+    <!-- ───────────── II. Categorías clásicas (comité) ───────────── -->
+    <section class="section" id="categorias" data-comite hidden>
       <header class="section-head reveal">
         <span class="section-num">II</span>
         <h2>Categorías clásicas</h2>
@@ -121,8 +139,8 @@
       <div class="awards-grid" id="clasicas"></div>
     </section>
 
-    <!-- ───────────── III. Propuestas ───────────── -->
-    <section class="section" id="propuestas">
+    <!-- ───────────── III. Propuestas (comité) ───────────── -->
+    <section class="section" id="propuestas" data-comite hidden>
       <header class="section-head reveal">
         <span class="section-num">III</span>
         <h2>Propuestas de esta edición</h2>
@@ -146,8 +164,8 @@
       <div class="awards-grid" id="lista-propuestas" aria-busy="true"></div>
     </section>
 
-    <!-- ───────────── IV. Formulario ───────────── -->
-    <section class="section" id="proponer">
+    <!-- ───────────── IV. Formulario (comité) ───────────── -->
+    <section class="section" id="proponer" data-comite hidden>
       <header class="section-head reveal">
         <span class="section-num">IV</span>
         <h2>Presentar una propuesta</h2>
@@ -156,7 +174,7 @@
       <div class="form-layout">
         <div class="form-intro reveal">
           <p>Puede proponerse una categoría nueva, con o sin primer candidato, o nominar a alguien en una categoría ya existente, clásica o no.</p>
-          <p>Las propuestas quedan a la vista del resto del departamento. Conviene redactarlas pensando que se leerán en voz alta.</p>
+          <p>Las propuestas quedan a la vista del resto del comité. Conviene redactarlas pensando que se leerán en voz alta.</p>
         </div>
 
         <div class="form-card reveal">
@@ -173,7 +191,7 @@
               <input id="cat-titulo" name="titulo" required minlength="3" maxlength="120" autocomplete="off"
                      placeholder="DanDIIS «…», a…">
               <div class="field-foot">
-                <button type="button" class="link-btn" id="sugerencia">Solicitar una sugerencia al comité</button>
+                <button type="button" class="link-btn" id="sugerencia" hidden>Solicitar una sugerencia a la organización</button>
                 <span class="counter" data-para="cat-titulo"></span>
               </div>
               <p class="suggestion" id="sugerencia-texto" hidden>
@@ -230,7 +248,7 @@
             <div class="field">
               <label for="nom-titulo">Candidato o candidata</label>
               <input id="nom-titulo" name="titulo" required minlength="2" maxlength="80" autocomplete="off" list="nombres-usados">
-              <p class="hint">Conviene escribir el nombre como lo hayan escrito otros: el recuento del premio «Eloy» depende de ello.</p>
+              <p class="hint">Conviene escribir el nombre como lo hayan escrito otros: el recuento de nominaciones depende de ello.</p>
             </div>
 
             <div class="field">
@@ -268,7 +286,7 @@
         <h2>Bases</h2>
       </header>
       <ol class="rules reveal">
-        <li>Puede participar cualquier persona del departamento, así como quien, sin serlo, vaya a asistir a la cena (véase premio «Carlos Bobed»).</li>
+        <li>Puede participar cualquier miembro del comité; es decir, cualquier persona que vaya a asistir a la cena, pertenezca o no al departamento.</li>
         <li>Las categorías deberán poder leerse en voz alta durante la cena sin que sea preciso consultar a la Asesoría Jurídica.</li>
         <li>Las justificaciones serán breves. Esto no es una solicitud de sexenio.</li>
         <li>Se admite la autonominación. Se tendrá en cuenta.</li>
@@ -285,11 +303,11 @@
     <p class="footer-note">Iniciativa sin carácter oficial, sin financiación pública y, a la vista de las ediciones anteriores, sin remedio.</p>
   </footer>
 
-  <!-- Clave de acceso (solo si el servidor la exige) -->
+  <!-- Clave del comité (solo si el servidor la exige) -->
   <dialog class="dialog" id="dialogo-clave" aria-labelledby="clave-titulo">
     <form method="dialog" id="form-clave">
-      <h3 id="clave-titulo">Acceso restringido</h3>
-      <p>Para consultar y presentar propuestas se necesita la clave que la organización ha enviado por correo. Si no la encuentra, revise la carpeta de correo no deseado, donde suelen acabar los asuntos importantes.</p>
+      <h3 id="clave-titulo">Acceso restringido al comité</h3>
+      <p>Las categorías, las nominaciones y las propuestas solo son visibles para los miembros del comité. Introduzca la clave que la organización les ha enviado por correo; si no la encuentra, revise la carpeta de correo no deseado, donde suelen acabar los asuntos importantes.</p>
       <input type="text" name="usuario" value="DanDIIS" autocomplete="username" hidden>
       <div class="field">
         <label for="clave">Clave</label>

@@ -1,23 +1,28 @@
 /**
  * Interfaz: categorías, propuestas, formularios y pequeños detalles.
  * Todo el texto que procede de los usuarios se inserta con textContent (nunca innerHTML).
+ *
+ * Acceso: las secciones marcadas con data-comite (categorías, propuestas y formulario)
+ * permanecen ocultas y vacías hasta que el servidor acepta la clave del comité. Su
+ * contenido (categorías clásicas, sugerencias, propuestas) llega en esa misma respuesta.
  */
 import { CONFIG } from './config.js';
-import { CLASICAS, SUGERENCIAS } from './content.js';
 import * as api from './api.js';
 import { lanzarConfeti } from './confeti.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-const NOMINABLES = CLASICAS.filter((c) => !c.calculado);
 const APOYOS_LS = 'dandiis.apoyos';
 const AUTOR_LS = 'dandiis.autor';
 const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const estado = {
   items: [],
+  clasicas: [],            // categorías clásicas (las envía el servidor con la clave)
+  sugerencias: [],
   fase: 'cargando',        // 'cargando' | 'listo' | 'bloqueado' | 'error'
+  codigoError: '',
   errorRefresco: false,
   orden: 'apoyos',
   abiertas: new Set(),     // tarjetas con la lista de nominaciones desplegada
@@ -26,6 +31,11 @@ const estado = {
 };
 let idx = indexar([]);
 const apoyosPropios = new Set(leerJSON(APOYOS_LS, []));
+
+/** Categorías clásicas que admiten nominaciones (la calculada no). */
+function nominables() {
+  return estado.clasicas.filter((c) => !c.calculado);
+}
 
 /* ══════════════════════════════════════════════════════════════════════
    Arranque
@@ -41,6 +51,7 @@ export function iniciarApp() {
   iniciarSugerencias();
   iniciarFormularios();
   iniciarListado();
+  iniciarAcceso();
 
   renderTodo();
   cargar();
@@ -112,8 +123,10 @@ function cargar({ conDialogo = false } = {}) {
 
   cargaEnCurso = (async () => {
     try {
-      const items = conDialogo ? await conClave(() => api.listar()) : await api.listar();
-      estado.items = items.filter(esElementoValido);
+      const datos = conDialogo ? await conClave(() => api.listar()) : await api.listar();
+      estado.items = datos.items.filter(esElementoValido);
+      estado.clasicas = datos.clasicas;
+      estado.sugerencias = datos.sugerencias;
       estado.fase = 'listo';
       estado.errorRefresco = false;
       estado.cargadoEn = Date.now();
@@ -121,10 +134,13 @@ function cargar({ conDialogo = false } = {}) {
       if (e.codigo === 'clave') {
         estado.fase = 'bloqueado';
         api.guardarClave('');
+        olvidarContenido();
       } else if (estado.fase === 'listo') {
         estado.errorRefresco = true;
       } else {
         estado.fase = 'error';
+        estado.codigoError = e.codigo || '';
+        olvidarContenido();
       }
     } finally {
       renderTodo();
@@ -139,6 +155,14 @@ function esElementoValido(i) {
   return i && typeof i.id === 'string' && ['categoria', 'candidato', 'apoyo'].includes(i.tipo);
 }
 
+/** Sin acceso, no se conserva nada del contenido reservado (ni en memoria ni en la página). */
+function olvidarContenido() {
+  estado.items = [];
+  estado.clasicas = [];
+  estado.sugerencias = [];
+  estado.abiertas.clear();
+}
+
 function indexar(items) {
   const categorias = [];
   const candidatos = new Map();
@@ -150,7 +174,7 @@ function indexar(items) {
       candidatos.get(it.ref).push(it);
     } else if (it.tipo === 'apoyo') apoyos.set(it.ref, (apoyos.get(it.ref) || 0) + 1);
   }
-  const validas = new Set([...NOMINABLES.map((c) => c.id), ...categorias.map((c) => c.id)]);
+  const validas = new Set([...nominables().map((c) => c.id), ...categorias.map((c) => c.id)]);
   for (const ref of Array.from(candidatos.keys())) if (!validas.has(ref)) candidatos.delete(ref);
   const nNominaciones = Array.from(candidatos.values()).reduce((s, l) => s + l.length, 0);
   return { categorias, candidatos, apoyos, nNominaciones };
@@ -163,7 +187,7 @@ function puntuacion(cat) {
   return apoyosDe(cat.id) + candidatosDe(cat.id).reduce((s, c) => s + 1 + apoyosDe(c.id), 0);
 }
 
-function rankingEloy() {
+function rankingNominaciones() {
   const tabla = new Map();
   for (const lista of idx.candidatos.values()) {
     for (const c of lista) {
@@ -186,6 +210,7 @@ function rankingEloy() {
 
 function renderTodo() {
   idx = indexar(estado.items);
+  renderAcceso();
   conservarFoco(() => {
     renderClasicas();
     renderPropuestas();
@@ -196,9 +221,33 @@ function renderTodo() {
   estado.recientes.clear();
 }
 
+/** Muestra el aviso de acceso restringido o, con acceso, las secciones del comité. */
+function renderAcceso() {
+  const abierto = estado.fase === 'listo';
+  $$('[data-comite]').forEach((s) => { s.hidden = !abierto; });
+  if (abierto && !estado.clasicas.length) $('#categorias').hidden = true;
+  $('#sugerencia').hidden = !estado.sugerencias.length;
+
+  const panel = $('#acceso');
+  panel.hidden = abierto;
+  if (abierto) return;
+
+  const boton = $('#acceso-entrar');
+  const nota = $('#acceso-estado');
+  boton.disabled = estado.fase === 'cargando';
+  boton.textContent =
+    estado.fase === 'cargando' ? 'Comprobando acceso…' :
+    estado.fase === 'error' ? 'Reintentar' :
+    'Introducir la clave del comité';
+  nota.hidden = estado.fase !== 'error';
+  nota.textContent = estado.codigoError === 'bloqueado'
+    ? mensajeError({ codigo: 'bloqueado' })
+    : 'No ha sido posible contactar con el servidor. Puede reintentarlo; si el problema persiste, cabe atribuirlo al servidor.';
+}
+
 function renderClasicas() {
   const cont = $('#clasicas');
-  cont.replaceChildren(...CLASICAS.map((c) => (c.calculado ? tarjetaEloy(c) : tarjeta({ ...c, clasica: true }))));
+  cont.replaceChildren(...estado.clasicas.map((c) => (c.calculado ? tarjetaCalculada(c) : tarjeta({ ...c, clasica: true }))));
 }
 
 function renderPropuestas() {
@@ -206,33 +255,9 @@ function renderPropuestas() {
   const resumen = $('#resumen');
   cont.setAttribute('aria-busy', String(estado.fase === 'cargando'));
 
-  if (estado.fase === 'cargando') {
-    resumen.textContent = 'Consultando propuestas…';
-    cont.replaceChildren(...[0, 1, 2].map(() => el('div', { class: 'skeleton', 'aria-hidden': 'true' })));
-    return;
-  }
-
-  if (estado.fase === 'bloqueado') {
-    resumen.textContent = 'Acceso restringido';
-    cont.replaceChildren(
-      el('div', { class: 'lock-state' },
-        el('p', { class: 'big' }, 'Las propuestas solo son visibles con la clave de la cena.'),
-        el('p', {}, 'La organización la ha enviado por correo a la lista del departamento.'),
-        el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => cargar({ conDialogo: true }) }, 'Introducir la clave'),
-      ),
-    );
-    return;
-  }
-
-  if (estado.fase === 'error') {
-    resumen.textContent = 'Sin conexión con el servidor';
-    cont.replaceChildren(
-      el('div', { class: 'empty-state' },
-        el('p', { class: 'big' }, 'No ha sido posible consultar las propuestas.'),
-        el('p', {}, 'Puede reintentarlo. Si el problema persiste, cabe atribuirlo al servidor.'),
-        el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => { estado.fase = 'cargando'; renderTodo(); cargar(); } }, 'Reintentar'),
-      ),
-    );
+  if (estado.fase !== 'listo') {
+    resumen.textContent = '';
+    cont.replaceChildren();
     return;
   }
 
@@ -329,30 +354,22 @@ function tarjeta({ id, kicker, titulo, descripcion, autor, clasica }) {
   return art;
 }
 
-function tarjetaEloy(c) {
-  const art = el('article', { class: 'award award--eloy' },
+/** Premio sin candidaturas: se calcula a partir de todas las nominaciones. */
+function tarjetaCalculada(c) {
+  const art = el('article', { class: 'award award--calculado' },
     el('div', { class: 'award-glow', 'aria-hidden': 'true' }),
     el('p', { class: 'award-kicker' }, c.kicker),
     el('h3', { class: 'award-title' }, c.titulo),
-    el('p', { class: 'award-desc' }, c.descripcion),
+    c.descripcion ? el('p', { class: 'award-desc' }, c.descripcion) : null,
   );
 
-  if (estado.fase === 'bloqueado') {
-    art.append(el('p', { class: 'ranking-note' }, 'Recuento visible con la clave de la cena.'));
-    return art;
-  }
-  if (estado.fase !== 'listo') {
-    art.append(el('p', { class: 'ranking-note' }, 'Recuento pendiente.'));
-    return art;
-  }
-
-  const ranking = rankingEloy().slice(0, 5);
+  const ranking = rankingNominaciones().slice(0, 5);
   if (!ranking.length) {
     art.append(el('p', { class: 'ranking-note' }, 'Sin nominaciones registradas. El premio se declara provisionalmente desierto.'));
     return art;
   }
   const max = ranking[0].puntos;
-  const ol = el('ol', { class: 'ranking', 'aria-label': 'Recuento provisional del premio Eloy' });
+  const ol = el('ol', { class: 'ranking', 'aria-label': `Recuento provisional: ${c.kicker}` });
   ranking.forEach((r, i) => {
     const barra = el('span', { class: 'barra', 'aria-hidden': 'true' });
     barra.style.setProperty('--w', String(r.puntos / max));
@@ -388,9 +405,11 @@ function textoNominaciones(n) {
 function renderSelector() {
   const sel = $('#nom-ref');
   const actual = sel.value;
-  const grupoClasicas = el('optgroup', { label: 'Categorías clásicas' },
-    ...NOMINABLES.map((c) => el('option', { value: c.id }, `${c.kicker} ${c.titulo}`)));
-  const hijos = [el('option', { value: '', disabled: true }, 'Seleccione una categoría…'), grupoClasicas];
+  const hijos = [el('option', { value: '', disabled: true }, 'Seleccione una categoría…')];
+  if (nominables().length) {
+    hijos.push(el('optgroup', { label: 'Categorías clásicas' },
+      ...nominables().map((c) => el('option', { value: c.id }, `${c.kicker} ${c.titulo}`))));
+  }
   if (idx.categorias.length) {
     const propuestas = [...idx.categorias].sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
     hijos.push(el('optgroup', { label: 'Propuestas de esta edición' },
@@ -524,7 +543,7 @@ function pedirClave(incorrecta) {
 
 function mensajeError(e) {
   switch (e && e.codigo) {
-    case 'clave': return 'Se necesita la clave de la cena para continuar.';
+    case 'clave': return 'Se necesita la clave del comité para continuar.';
     case 'datos': return 'Revise los campos obligatorios.';
     case 'ref': return 'La categoría ya no está disponible. Actualice el listado e inténtelo de nuevo.';
     case 'saturado': return 'El servidor está recibiendo demasiadas propuestas a la vez. Espere un minuto; la inspiración colectiva tiene estos picos.';
@@ -601,7 +620,9 @@ function iniciarSugerencias() {
   const bolsa = [];
   let actual = '';
   boton.addEventListener('click', () => {
-    if (!bolsa.length) bolsa.push(...barajar([...SUGERENCIAS]).filter((s) => s !== actual));
+    if (!estado.sugerencias.length) return;
+    if (!bolsa.length) bolsa.push(...barajar([...estado.sugerencias]).filter((s) => s !== actual));
+    if (!bolsa.length) bolsa.push(...estado.sugerencias);
     actual = bolsa.pop();
     texto.textContent = actual;
     caja.hidden = false;
@@ -612,7 +633,7 @@ function iniciarSugerencias() {
     campo.value = `DanDIIS ${actual.replace(/\.$/, '')}`;
     campo.dispatchEvent(new Event('input'));
     caja.hidden = true;
-    boton.textContent = 'Solicitar otra sugerencia al comité';
+    boton.textContent = 'Solicitar otra sugerencia a la organización';
     campo.focus();
   });
 }
@@ -734,11 +755,36 @@ function mostrarEstado(nodo, contenido, clase) {
    Listado, navegación y adornos
    ══════════════════════════════════════════════════════════════════════ */
 
-function iniciarListado() {
-  $('#actualizar').addEventListener('click', () => {
-    if (estado.fase === 'bloqueado') cargar({ conDialogo: true });
-    else cargar();
+function iniciarAcceso() {
+  $('#acceso-entrar').addEventListener('click', async () => {
+    if (estado.fase === 'error') {
+      estado.fase = 'cargando';
+      renderTodo();
+      await cargar();
+    } else {
+      await cargar({ conDialogo: true });
+    }
+    if (estado.fase === 'listo') {
+      const primera = $$('[data-comite]').find((s) => !s.hidden);
+      primera?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+    }
   });
+
+  // Sin acceso, los enlaces a secciones reservadas llevan al aviso.
+  document.addEventListener('click', (e) => {
+    if (estado.fase === 'listo') return;
+    const a = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    const destino = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!destino || !destino.closest('[data-comite]')) return;
+    e.preventDefault();
+    $('#acceso').scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+    setTimeout(() => $('#acceso-entrar').focus({ preventScroll: true }), reducido ? 0 : 450);
+  });
+}
+
+function iniciarListado() {
+  $('#actualizar').addEventListener('click', () => cargar());
   for (const b of $$('[data-orden]')) {
     b.addEventListener('click', () => {
       estado.orden = b.dataset.orden;
